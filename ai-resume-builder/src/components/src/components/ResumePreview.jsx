@@ -5,7 +5,14 @@ import {
   Link,
 } from "lucide-react";
 
+const filled = (items) => items.filter((item) => Object.values(item).some((v) => v?.trim()));
+const dates = ({ start, end }) => [start, end].filter(Boolean).join(" – ");
+
 function ResumePreview({ resume, template }) {
+  const experienceList = filled(resume.experience);
+  const projectList = filled(resume.projects);
+  const educationList = filled(resume.education);
+  const skills = resume.skills.map((s) => s.trim()).filter(Boolean);
 
   return (
     <div className={`resume-wrapper ${template}`}>
@@ -27,61 +34,41 @@ function ResumePreview({ resume, template }) {
             {resume.personal.title}
           </h2>
 
-          <div className="contact-info">
-
-            <span>
-              <Mail size={11} />
-              {resume.personal.email}
-            </span>
-
-            <span>
-              <Phone size={11} />
-              {resume.personal.phone}
-            </span>
-
-            <span>
-              <MapPin size={11} />
-              {resume.personal.location}
-            </span>
-
-          </div>
-
-
-          <div className="contact-info">
-
-            <span>
-              <Link size={11} />
-              {resume.personal.linkedin}
-            </span>
-
-            <span>
-              <Link size={11} />
-              {resume.personal.github}
-            </span>
-
-          </div>
+          {[
+            [["email", Mail], ["phone", Phone], ["location", MapPin]],
+            [["linkedin", Link], ["github", Link]],
+          ].map((row, i) => (
+            <div className="contact-info" key={i}>
+              {row.map(([field, Icon]) =>
+                resume.personal[field] && (
+                  <span key={field}>
+                    <Icon size={11} />
+                    {resume.personal[field]}
+                  </span>
+                )
+              )}
+            </div>
+          ))}
 
         </header>
 
 
         {/* SUMMARY */}
 
-        <ResumeSection title="SUMMARY">
-
-          <p>
-            {resume.summary}
-          </p>
-
-        </ResumeSection>
+        {resume.summary.trim() && (
+          <ResumeSection title="SUMMARY">
+            <p>{resume.summary}</p>
+          </ResumeSection>
+        )}
 
 
         {/* EXPERIENCE */}
 
-        {resume.experience.length > 0 && (
+        {experienceList.length > 0 && (
 
           <ResumeSection title="EXPERIENCE">
 
-            {resume.experience.map(
+            {experienceList.map(
               (experience, index) => (
 
                 <div
@@ -104,8 +91,7 @@ function ResumePreview({ resume, template }) {
                     </div>
 
                     <span>
-                      {experience.start} –{" "}
-                      {experience.end}
+                      {dates(experience)}
                     </span>
 
                   </div>
@@ -126,11 +112,11 @@ function ResumePreview({ resume, template }) {
 
         {/* PROJECTS */}
 
-        {resume.projects.length > 0 && (
+        {projectList.length > 0 && (
 
           <ResumeSection title="PROJECTS">
 
-            {resume.projects.map(
+            {projectList.map(
               (project, index) => (
 
                 <div
@@ -170,11 +156,11 @@ function ResumePreview({ resume, template }) {
 
         {/* EDUCATION */}
 
-        {resume.education.length > 0 && (
+        {educationList.length > 0 && (
 
           <ResumeSection title="EDUCATION">
 
-            {resume.education.map(
+            {educationList.map(
               (education, index) => (
 
                 <div
@@ -197,8 +183,7 @@ function ResumePreview({ resume, template }) {
                     </div>
 
                     <span>
-                      {education.start} –{" "}
-                      {education.end}
+                      {dates(education)}
                     </span>
 
                   </div>
@@ -219,23 +204,15 @@ function ResumePreview({ resume, template }) {
 
         {/* SKILLS */}
 
-        <ResumeSection title="SKILLS">
-
-          <div className="resume-skills">
-
-            {resume.skills.map(
-              (skill, index) => (
-
-                <span key={index}>
-                  {skill}
-                </span>
-
-              )
-            )}
-
-          </div>
-
-        </ResumeSection>
+        {skills.length > 0 && (
+          <ResumeSection title="SKILLS">
+            <div className="resume-skills">
+              {skills.map((skill, index) => (
+                <span key={index}>{skill}</span>
+              ))}
+            </div>
+          </ResumeSection>
+        )}
 
       </div>
 
