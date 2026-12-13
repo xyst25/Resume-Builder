@@ -5,6 +5,9 @@ import {
   ArrowRight,
   Check
 } from "lucide-react";
+import Aurora from "../../../reactbits/Aurora";
+import BlurText from "../../../reactbits/BlurText";
+import SpotlightCard from "../../../reactbits/SpotlightCard";
 
 function LandingPage({ onStart }) {
   return (
@@ -45,9 +48,10 @@ function LandingPage({ onStart }) {
           </div>
 
           <h1>
-            Build a Resume
-            <br />
-            <span>That Gets You Hired.</span>
+            <BlurText text="Build a Resume" delay={90} />
+            <span className="accent">
+              <BlurText text="That Gets You Hired." delay={90} />
+            </span>
           </h1>
 
           <p>
@@ -182,7 +186,7 @@ function LandingPage({ onStart }) {
 
         <div className="feature-grid">
 
-          <div className="feature-card">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="feature-card">
 
             <div className="feature-icon">
               <Sparkles />
@@ -196,10 +200,10 @@ function LandingPage({ onStart }) {
               wording.
             </p>
 
-          </div>
+          </SpotlightCard>
 
 
-          <div className="feature-card">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="feature-card">
 
             <div className="feature-icon">
               <Eye />
@@ -212,10 +216,10 @@ function LandingPage({ onStart }) {
               you build it.
             </p>
 
-          </div>
+          </SpotlightCard>
 
 
-          <div className="feature-card">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="feature-card">
 
             <div className="feature-icon">
               <FileText />
@@ -228,7 +232,7 @@ function LandingPage({ onStart }) {
               ATS-friendly resume templates.
             </p>
 
-          </div>
+          </SpotlightCard>
 
         </div>
 
@@ -257,7 +261,7 @@ function LandingPage({ onStart }) {
 
         <div className="steps">
 
-          <div className="step">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="step">
             <div className="step-number">01</div>
 
             <h3>Enter Your Details</h3>
@@ -266,10 +270,10 @@ function LandingPage({ onStart }) {
               Add your education, experience,
               projects and skills.
             </p>
-          </div>
+          </SpotlightCard>
 
 
-          <div className="step">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="step">
             <div className="step-number">02</div>
 
             <h3>Improve With AI</h3>
@@ -278,10 +282,10 @@ function LandingPage({ onStart }) {
               Turn basic descriptions into
               professional resume content.
             </p>
-          </div>
+          </SpotlightCard>
 
 
-          <div className="step">
+          <SpotlightCard theme="light" spotlightColor="#635bff" intensity={0.5} className="step">
             <div className="step-number">03</div>
 
             <h3>Download</h3>
@@ -290,7 +294,7 @@ function LandingPage({ onStart }) {
               Export your polished resume as a
               professional PDF.
             </p>
-          </div>
+          </SpotlightCard>
 
         </div>
 
@@ -300,6 +304,10 @@ function LandingPage({ onStart }) {
       {/* CTA */}
 
       <section className="final-cta">
+
+        <div className="aurora-back">
+          <Aurora colorStops={["#635bff", "#22d3ee", "#a855f7"]} />
+        </div>
 
         <Sparkles size={28} />
 

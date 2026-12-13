@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../../../api";
+import CountUp from "../../../reactbits/CountUp";
 
 const list = (value) => (Array.isArray(value) ? value.map(String) : []);
 
@@ -87,7 +88,13 @@ export function ResumeCheck({ resume }) {
       {error && <p className="error" role="alert">{error}</p>}
       {report && (
         <div className="suggestion">
-          {score !== undefined && <strong>Score: {String(score)}/100</strong>}
+          {Number.isFinite(Number(score)) && (
+            <strong className="score">
+              <small>Score </small>
+              <CountUp to={Number(score)} duration={1.2} trigger="load" />
+              <small>/100</small>
+            </strong>
+          )}
           {list(report.matchedKeywords).length > 0 && <p>Matched: {list(report.matchedKeywords).join(", ")}</p>}
           {list(report.missingKeywords).length > 0 && <p>Missing: {list(report.missingKeywords).join(", ")}</p>}
           <ul>{list(report.suggestions).map((s, i) => <li key={i}>{s}</li>)}</ul>
