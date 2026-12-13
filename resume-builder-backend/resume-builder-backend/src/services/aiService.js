@@ -1,8 +1,5 @@
 const ApiError = require("../utils/ApiError");
 
-const BASE_URL = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
-const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
-
 // Hard rule enforced in every prompt: the model improves wording only,
 // it never adds jobs, skills, dates or employers the user didn't provide.
 const NO_FABRICATION_RULE = `
@@ -16,44 +13,74 @@ wording/grammar improvements rather than padding it with invented detail.
 Return plain text only, no markdown, no quotation marks around the output.
 `.trim();
 
+// Primary provider first, optional backup second. Both must be OpenAI-compatible.
+function providers() {
+  const env = process.env;
+  return [
+    {
+      key: env.OPENAI_API_KEY,
+      url: env.OPENAI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai",
+      model: env.OPENAI_MODEL || "gemini-3.8-flash",
+    },
+    {
+      key: env.FALLBACK_API_KEY,
+      url: env.FALLBACK_BASE_URL || "https://api.groq.com/openai/v1",
+      model: env.FALLBACK_MODEL || "openai/gpt-oss-120b",
+    },
+  ].filter((p) => p.key);
+}
+
 async function callChatCompletion({ system, user, temperature = 0.4, jsonMode = false }) {
-  if (!process.env.OPENAI_API_KEY) {
+  const list = providers();
+  if (list.length === 0) {
     throw new ApiError(500, "AI service is not configured (missing OPENAI_API_KEY)");
   }
-
-  const body = {
-    model: MODEL,
-    temperature,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: user },
-    ],
-  };
-  if (jsonMode) {
-    body.response_format = { type: "json_object" };
+  // Keeps one request from burning the whole free token quota.
+  if (user.length > 20000) {
+    throw new ApiError(413, "That is too much text for the AI. Please shorten it.");
   }
 
-  const response = await fetch(`${BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-    },
-    body: JSON.stringify(body),
-  });
+  let rateLimited = false;
+  for (const { key, url, model } of list) {
+    const body = {
+      model,
+      temperature,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    };
+    if (jsonMode) body.response_format = { type: "json_object" };
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    console.error("[aiService] upstream error:", response.status, errText);
-    throw new ApiError(502, "The AI service failed to respond. Please try again.");
+    try {
+      const response = await fetch(`${url.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) {
+        if (response.status === 429) rateLimited = true;
+        console.error("[aiService] upstream error:", model, response.status, await response.text());
+        continue;
+      }
+      const content = (await response.json())?.choices?.[0]?.message?.content;
+      // Some models wrap JSON in a markdown fence even in JSON mode.
+      if (content) return content.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "");
+    } catch (err) {
+      console.error("[aiService] request failed:", model, err.message);
+    }
   }
 
-  const data = await response.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new ApiError(502, "The AI service returned an empty response.");
+  if (rateLimited) {
+    throw new ApiError(429, "The free AI limit has been reached. Please try again later.");
   }
-  return content;
+  throw new ApiError(502, "The AI service failed to respond. Please try again.");
+}
+
+// Name, email, phone and links are not needed for analysis, so they stay on our server.
+function withoutContactDetails({ personal, ...rest }) {
+  return { title: personal?.title, ...rest };
 }
 
 async function improveText({ fieldLabel, text, instruction }) {
@@ -120,7 +147,7 @@ experience with X, consider adding it".
 
   const user = `
 Resume data (JSON):
-${JSON.stringify(resumeData)}
+${JSON.stringify(withoutContactDetails(resumeData))}
 
 Job description:
 """
@@ -151,10 +178,11 @@ STRICT JSON with this shape:
   },
   "suggestions": string[]
 }
+Contact details are withheld on purpose; do not penalise or mention that.
 Base this only on the structure and content actually present in resume_data.
 `.trim();
 
-  const user = `Resume data (JSON):\n${JSON.stringify(resumeData)}`;
+  const user = `Resume data (JSON):\n${JSON.stringify(withoutContactDetails(resumeData))}`;
 
   const raw = await callChatCompletion({ system, user, jsonMode: true, temperature: 0.2 });
   try {

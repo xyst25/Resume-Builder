@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const path = require("path");
 
 const authRoutes = require("./routes/authRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
@@ -10,6 +11,9 @@ const importRoutes = require("./routes/importRoutes");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
+
+// Hosts like Render sit behind a proxy; without this all users share one rate limit.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(
@@ -29,6 +33,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/resumes", importRoutes); // adds POST /api/resumes/import
 app.use("/api/ai", aiRoutes);
+
+// Serves the built React app, so one server hosts the whole site.
+app.use(express.static(path.join(__dirname, "../../../ai-resume-builder/dist")));
 
 app.use(notFound);
 app.use(errorHandler);

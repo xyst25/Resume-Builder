@@ -1,4 +1,6 @@
 import { Plus, Trash2, Sparkles } from "lucide-react";
+import AiButton from "./AiButton";
+import { SkillSuggestions, ResumeCheck } from "./AiTools";
 
 function ResumeEditor({
   resume,
@@ -246,15 +248,11 @@ function ResumeEditor({
 
           <h2>Professional Summary</h2>
 
-          <button className="ai-button">
-            <Sparkles size={15} />
-            Improve with AI
-          </button>
-
         </div>
 
         <textarea
           rows="5"
+          aria-label="Professional summary"
           value={resume.summary}
           onChange={(e) =>
             setResume({
@@ -262,6 +260,24 @@ function ResumeEditor({
               summary: e.target.value,
             })
           }
+        />
+
+        <AiButton
+          label={resume.summary.trim() ? "Improve with AI" : "Write with AI"}
+          source={resume.summary}
+          path="/ai/improve-summary"
+          body={{
+            text: resume.summary,
+            mode: resume.summary.trim() ? "improve" : "generate",
+            context: JSON.stringify({
+              title: resume.personal.title,
+              education: resume.education,
+              experience: resume.experience,
+              projects: resume.projects,
+              skills: resume.skills,
+            }),
+          }}
+          onApply={(text) => setResume({ ...resume, summary: text })}
         />
 
       </div>
@@ -302,6 +318,7 @@ function ResumeEditor({
               {resume.education.length > 1 && (
                 <button
                   className="delete-button"
+                  aria-label="Delete"
                   onClick={() =>
                     deleteEducation(index)
                   }
@@ -419,6 +436,7 @@ function ResumeEditor({
               {resume.experience.length > 1 && (
                 <button
                   className="delete-button"
+                  aria-label="Delete"
                   onClick={() =>
                     deleteExperience(index)
                   }
@@ -496,10 +514,12 @@ function ResumeEditor({
               }
             />
 
-            <button className="ai-button">
-              <Sparkles size={15} />
-              Improve with AI
-            </button>
+            <AiButton
+              source={experience.description}
+              path="/ai/improve-experience"
+              body={{ text: experience.description }}
+              onApply={(text) => updateExperience(index, "description", text)}
+            />
 
           </div>
 
@@ -543,6 +563,7 @@ function ResumeEditor({
               {resume.projects.length > 1 && (
                 <button
                   className="delete-button"
+                  aria-label="Delete"
                   onClick={() =>
                     deleteProject(index)
                   }
@@ -579,6 +600,13 @@ function ResumeEditor({
               }
             />
 
+            <AiButton
+              source={project.description}
+              path="/ai/improve-project"
+              body={{ text: project.description }}
+              onApply={(text) => updateProject(index, "description", text)}
+            />
+
             <input
               placeholder="Technologies"
               value={project.technologies}
@@ -593,7 +621,7 @@ function ResumeEditor({
 
             <input
               placeholder="Project / GitHub Link"
-              value={project.link}
+              value={project.link || ""}
               onChange={(e) =>
                 updateProject(
                   index,
@@ -618,19 +646,29 @@ function ResumeEditor({
 
         <input
           placeholder="JavaScript, React, Python, Git..."
-          value={resume.skills.join(", ")}
+          aria-label="Skills, separated by commas"
+          value={resume.skills.join(",")}
           onChange={(e) =>
             setResume({
               ...resume,
-              skills: e.target.value
-                .split(",")
-                .map((skill) => skill.trim())
-                .filter(Boolean),
+              skills: e.target.value.split(","),
+            })
+          }
+        />
+
+        <SkillSuggestions
+          resume={resume}
+          onAdd={(skill) =>
+            setResume({
+              ...resume,
+              skills: [...resume.skills.filter((s) => s.trim()), " " + skill],
             })
           }
         />
 
       </div>
+
+      <ResumeCheck resume={resume} />
 
     </div>
   );
